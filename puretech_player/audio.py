@@ -3,7 +3,7 @@
 """Sound: per-chunk audio decoders strung into one stream (AudioFeed), played by a WASAPI shared-mode render client
 through ctypes (WasapiOutput), driven by one thread (AudioEngine) whose played-frame count is the master clock."""
 
-import ctypes, sys, threading, time
+import ctypes, sys, threading
 from ctypes import POINTER, byref, c_int, c_uint32, c_uint64, c_void_p, wintypes
 from .clock import AudioClock
 from .decode import AudioDecoder, Silence, inpoint, RATE, CHANNELS, FRAME_BYTES
@@ -61,12 +61,18 @@ if sys.platform == "win32":
     ole32 = ctypes.windll.ole32
     _k32 = ctypes.windll.kernel32
 
+_QPF = []
+
+
 def qpc_100ns():
     """Now on the clock IAudioClock stamps positions with (QueryPerformanceCounter in 100 ns units)."""
-    count, freq = ctypes.c_int64(), ctypes.c_int64()
+    if not _QPF:  # the frequency is fixed at boot: asked once
+        freq = ctypes.c_int64()
+        _k32.QueryPerformanceFrequency(byref(freq))
+        _QPF.append(freq.value)
+    count = ctypes.c_int64()
     _k32.QueryPerformanceCounter(byref(count))
-    _k32.QueryPerformanceFrequency(byref(freq))
-    return count.value * 10_000_000 // freq.value
+    return count.value * 10_000_000 // _QPF[0]
 
 class WasapiOutput:
     """The default output device in shared mode, 48 kHz float stereo (Windows converts to the mix format). Created
@@ -409,12 +415,14 @@ class AudioEngine:
                 n = dev.write(data)
                 with self._lock:
                     self._written += n
-            if not self._running and self._written:
-                dev.start()
-                with self._lock:
-                    self._running = True
             if self.feed.exhausted and self._written and free >= dev.buffer_frames:
                 self.drained = True
+        # started whatever the room: paused with a full buffer, a stopped device never drains, so a start waiting
+        # for room would never come and the clock (and the picture) would stay stopped
+        if not self._running and self._written:
+            dev.start()
+            with self._lock:
+                self._running = True
 
     def _reopen(self):
         """The output device went away (unplugged, or the user switched): carry on from here on the new default."""
@@ -428,3 +436,6 @@ class AudioEngine:
         with self._lock:
             self._written, self._pos = 0, (0.0, 0)
         self.clock.reset(wall)
+        if self.device is None:  # no other device to play on: the player carries on with its monotonic clock
+            self.playing, self.drained = False, True
+            self._drop()

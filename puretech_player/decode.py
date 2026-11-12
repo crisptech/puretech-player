@@ -138,6 +138,10 @@ class VideoDecoder:
         erfd, ewfd = proc.pipe(256 << 10)
         try:
             self.proc = proc.spawn(self.cmd, stdin=subprocess.PIPE, stdout=wfd, stderr=ewfd)
+        except BaseException:  # FFmpeg didn't start: our ends of the pipes go too (Spares retries on every seek)
+            os.close(rfd)
+            os.close(erfd)
+            raise
         finally:
             os.close(wfd)
             os.close(ewfd)
@@ -408,11 +412,16 @@ class Spares:
         with self._lock:
             want_v = self._want_video if self._video is None else None
             want_a = self._want_audio if self._audio is None else None
-        made_v = None
-        if want_v and not self._closed:
-            box_w, box_h, pol, fmt, threads = want_v
-            made_v = VideoDecoder(self.ffmpeg, box_w, box_h, pol, threads, fmt=fmt)
-        made_a = AudioDecoder(self.ffmpeg, want_a) if want_a and not self._closed else None
+        made_v = made_a = None
+        try:
+            if want_v and not self._closed:
+                box_w, box_h, pol, fmt, threads = want_v
+                made_v = VideoDecoder(self.ffmpeg, box_w, box_h, pol, threads, fmt=fmt)
+            made_a = AudioDecoder(self.ffmpeg, want_a) if want_a and not self._closed else None
+        except OSError:  # FFmpeg couldn't start: no spare this time, and none left running
+            if made_v is not None:
+                made_v.close()
+            return
         with self._lock:
             if made_v is not None and self._video is None and not self._closed and self._want_video == want_v:
                 self._video, made_v = made_v, None

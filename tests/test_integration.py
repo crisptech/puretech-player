@@ -338,7 +338,7 @@ def test_clip_plan_snaps_to_keyframe_and_exports_stream_copy(camera, tmp_path):
     plan = plan_clip(src, T0 + 1.5, T0 + 7.5, FFPROBE)
     assert plan.start == pytest.approx(T0 + 1.0)                   # keyframe before 1.5 s
     assert plan.end == pytest.approx(T0 + 7.5, abs=1e-3)           # frame boundary
-    assert plan.describe() == f"Clip will run 14:02:01 to 14:02:07"
+    assert plan.describe() == "Clip will run 14:02:01 to 14:02:07"
     out = export_clip(plan, str(tmp_path / "clip.mp4"), FFMPEG)
     assert out == [str(tmp_path / "clip.mp4")]
     info = _probe_json(out[0], "-show_entries", "format=duration:stream=codec_name,codec_type")
@@ -382,6 +382,19 @@ def test_clip_with_offset_timestamps(tmp_path):
     plan = plan_clip(src, T0 + 2.4, T0 + 3.5, FFPROBE)
     assert plan.start == pytest.approx(T0 + 2.0, abs=1e-3)
     assert plan.end == pytest.approx(T0 + 3.5, abs=0.02)
+
+def test_clip_end_is_found_when_the_keyframes_are_far_apart(tmp_path):
+    """ffprobe counts the scan past the out point from the keyframe it seeks to, so with a keyframe every 3 s
+    an out point 2 s past one found no frame boundary and the clip ran to the end of the file."""
+    day, clock = stamp(T0)
+    path = str(tmp_path / "cam" / day / f"{clock}.mp4")
+    make_clip(path, 12, audio=False, size="160x90", gop=90)
+    src = Source.from_folder(str(tmp_path / "cam"), FFPROBE)
+    plan = plan_clip(src, T0 + 4.0, T0 + 8.0, FFPROBE)
+    assert plan.start == pytest.approx(T0 + 3.0)                   # keyframe before 4 s
+    assert plan.end == pytest.approx(T0 + 8.0, abs=1e-3)           # not T0 + 12
+    plan = plan_clip(src, T0 + 4.0, T0 + 8.0, FFPROBE, keyframe_end=True)
+    assert plan.end == pytest.approx(T0 + 9.0, abs=1e-3)           # the next keyframe
 
 def test_grid_keeps_tiles_on_one_clock(camera, tmp_path):
     second = str(tmp_path / "cam2")

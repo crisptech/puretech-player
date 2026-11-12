@@ -46,7 +46,7 @@ Both players open the same generated files (testsrc2 picture with a time code, s
 - Less private memory on 7 of 8 files: 1080p30 H.264 124 against 166 MB, H.265 133 against 189 MB, AV1 112 against
   127 MB.
 - No dropped frames on any file.
-- 128 KB of Python against a 15.1 MB ffplay.exe, and it does more: one timeline over many files, gaps, speeds to
+- 132 KB of Python against a 15.1 MB ffplay.exe, and it does more: one timeline over many files, gaps, speeds to
   16x, frame stepping both ways, grids, lossless clips.
 
 **Where it is worse**
@@ -151,7 +151,7 @@ and faster, I and O set a clip's in and out, E exports it next to the first chun
 ### Player
 
 `Player(sources, ffmpeg=None, view=None, presenter=None, audio=True, skip_gaps=True, clock=None, threads=None,
-volume=1.0)`
+volume=1.0, audio_engine=None)`
 
 | Call | What it does |
 |---|---|
@@ -162,7 +162,7 @@ volume=1.0)`
 | `skip_gap()` | Jump over the gap playback is waiting in. |
 | `set_volume(0..1)` | This player's volume (its own audio session). |
 | `position` | Wall-clock time on screen now. |
-| `state` | `loading`, `playing`, `paused`, `gap`, `ended`. |
+| `state` | `idle`, `loading`, `playing`, `paused`, `gap`, `ended`, `error`. |
 | `on_time = fn(wall)` | Called after each shown frame and each seek. |
 | `on_state = fn(state, info)` | Called on each state change; `gap` carries `start`, `end` and `skipped`. |
 | `stats` | Frames shown and dropped, decoders started, seeks, gaps. |
@@ -192,7 +192,7 @@ shows its new frame, `grid.position` is that frame's time and `play()` goes on f
 
 ```python
 from puretech_player import plan_clip, export_clip
-plan = plan_clip(source, t_in, t_out)       # probes keyframes, nothing written yet
+plan = plan_clip(source, t_in, t_out)       # wall-clock times (epoch seconds); probes keyframes, writes nothing yet
 print(plan.describe())                      # "Clip will run 14:02:08 to 14:02:41"
 files = export_clip(plan, r"D:\Clips\door.mp4")
 ```

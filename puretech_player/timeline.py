@@ -6,7 +6,7 @@ Chunks are named HH-MM-SS[-n].ext inside YYYY-MM-DD day folders, so a chunk's st
 length from ffprobe. Probing is lazy (a day of one-minute chunks is 1440 files): a chunk is probed when playback
 or a seek reaches it, and until then it is assumed to run up to the next chunk's start."""
 
-import bisect, json, os, re, threading, time
+import bisect, json, os, re, subprocess, threading, time
 from collections import namedtuple
 from . import proc
 
@@ -53,11 +53,14 @@ def _rate(text):
 
 def probe(path, ffprobe):
     """What playback needs to know about one file: duration, start_time, video and audio stream facts."""
-    p = proc.run([ffprobe, "-v", "error", "-show_entries",
-                  "format=duration,start_time:stream=index,codec_type,codec_name,width,height,avg_frame_rate,"
-                  "r_frame_rate,sample_aspect_ratio,pix_fmt,sample_rate,channels,start_time,duration",
-                  "-of", "json", path], timeout=30)
-    data = json.loads(p.stdout or "{}")
+    try:
+        p = proc.run([ffprobe, "-v", "error", "-show_entries",
+                      "format=duration,start_time:stream=index,codec_type,codec_name,width,height,avg_frame_rate,"
+                      "r_frame_rate,sample_aspect_ratio,pix_fmt,sample_rate,channels,start_time,duration",
+                      "-of", "json", path], timeout=30)
+        data = json.loads(p.stdout or "{}")
+    except (subprocess.TimeoutExpired, ValueError) as e:  # a stuck share, or output that isn't ffprobe's JSON
+        raise OSError(f"ffprobe could not read {path}: {type(e).__name__}") from None
     fmt = data.get("format", {})
     info = {"duration": _num(fmt.get("duration")), "start_time": _num(fmt.get("start_time"), 0.0),
             "video": None, "audio": None}
@@ -117,7 +120,11 @@ class Chunk:
                 if not self._ffprobe:
                     self._info = {"duration": self._duration, "start_time": 0.0, "video": None, "audio": None}
                 else:
-                    self._info = probe(self.path, self._ffprobe)
+                    try:
+                        self._info = probe(self.path, self._ffprobe)
+                    except OSError as e:  # a damaged or unreadable file: nothing to play, skipped like a gap
+                        self._info = {"duration": 0.0, "start_time": 0.0, "video": None, "audio": None,
+                                      "error": str(e)}
                 if self._duration is None:
                     self._duration = self._info["duration"]
             return self._info
@@ -129,7 +136,7 @@ class Chunk:
             if self._keys is None:
                 try:
                     self._keys = keyframe_times(self.path, self._ffprobe) if self._ffprobe else []
-                except (OSError, ValueError):
+                except (OSError, ValueError, subprocess.TimeoutExpired):
                     self._keys = []
             return self._keys
 

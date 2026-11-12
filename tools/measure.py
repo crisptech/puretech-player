@@ -17,7 +17,7 @@ For each file (testsrc2 + sine, 70 s, 1080p30 and 720p15, in AV1, H.265, H.266 a
   * dropped frames (ffplay's fd= counter vs our late-frame counter)
 Windows only. Needs psutil (measurement only; the player needs nothing). Plays silently (volume 0 in both)."""
 
-import argparse, ctypes, json, os, random, re, shutil, statistics, subprocess, sys, threading, time
+import argparse, ctypes, json, os, re, shutil, statistics, subprocess, sys, threading, time
 from ctypes import wintypes
 from cycles import Cycles, core_rate
 
@@ -547,7 +547,7 @@ def runner(path, w, h, quick=False):
         puretech_player.warm_up()   # what an app does at start-up (FrameKeep, demo.py)
     root = tk.Tk()
     root.title(TITLE_OURS)
-    root.geometry(f"+100+100")
+    root.geometry("+100+100")
     view = VideoView(root, width=w, height=h)
     view.pack()
     root.update()

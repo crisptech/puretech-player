@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2 - 2026-11-12
+
+- Fixed: a clip planned from a file whose keyframes are more than a second apart (cameras often use 2 to 4 s) ran to the end of the file instead of stopping at the out point, because ffprobe counts its scan from the keyframe it seeks to. With a keyframe every 3 s, a 4 to 8 s clip of a 12 s file planned to end at 12 s; it now ends at 8 s (tested; red before, green after).
+- Fixed: each FFmpeg decoder a player stopped left its input pipe open until Python collected it, and Python warns about every one (an error in test suites that treat warnings as errors). The pipes are now closed as each decoder ends.
+- Fixed: a damaged or unreadable chunk in a day folder stopped playback there. It is now skipped and the rest of the day plays (2 s good, one broken, 2 s good: both good chunks now play, where playback used to end after the first).
+- Fixed: a file nothing can read, or a failure on the render thread (a lost graphics device, say), ended playback without a word. The player now goes to the `error` state with the reason, and `close()` still works.
+- Fixed: resuming after a pause with the sound buffer full left the sound off for good. The sound card is now started again on resume.
+- Fixed: `close()` called from a callback (on the render thread) waited on itself, and a player closed a sound engine its caller had passed in. Both fixed; the caller's engine is left for the caller.
+- Fixed: when FFmpeg couldn't start, two pipes were left open on every try; now none are.
+
 ## 0.1.1 - 2026-10-30
 
 - Fixed: after `Grid.step()`, `Grid.position` stayed at the time the grid paused instead of the frame on screen, and `play()` went on from there, so the picture froze until the clock caught up. Now the grid's clock moves to the frame the sound tile (or the first tile) steps to: after stepping 6 frames forward and 2 back, the position is exact (was 4 frames behind) and the next frame shows 36 to 55 ms after `play()` instead of 175 ms.

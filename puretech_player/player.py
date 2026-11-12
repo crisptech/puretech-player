@@ -48,6 +48,7 @@ class Player:
         self._audio_wanted = audio
         self._volume = volume
         self._audio = audio_engine
+        self._own_audio = audio_engine is None  # one handed in is the caller's to close
         if self._audio is None and audio:
             self._audio = AudioEngine()  # opens the device on its own thread, in parallel with the first decode
             self._audio.set_volume(volume)
@@ -114,7 +115,8 @@ class Player:
 
     def close(self):
         self._cmds.put(("close", None))
-        self._thread.join(3)
+        if threading.current_thread() is not self._thread:  # from a callback (render thread): it ends on its own
+            self._thread.join(3)
 
     @property
     def position(self):
@@ -177,11 +179,18 @@ class Player:
                 if not self._handle(cmds):
                     break
                 wait = self._tick()
+        except Exception as e:  # never die silently: say so, stop, and still answer close()
+            self._playing = False
+            self._set_state(ERROR, message=f"{type(e).__name__}: {e}")
+            while self._cmds.get()[0] != "close":
+                pass
         finally:
             self._close_decoders()
             self._spares.close()
-            if self._audio:
+            if self._audio and self._own_audio:
                 self._audio.close()
+            elif self._audio:
+                self._audio.halt()
             if self._own_presenter:
                 self.presenter.close()      # ours; a view's or the caller's presenter outlives this player
             else:
@@ -498,13 +507,19 @@ class Player:
         self._tell_time(frame.wall)
 
     def _ended(self):
-        if self.state != ENDED:
+        if self.state not in (ENDED, ERROR):
             self._playing = False
             self._mono.stop()
             if self._audio:
                 self._audio.halt()
             self._use_audio = False
-            self._set_state(ENDED)
+            if self.stats["shown"] == 0 and len(self.source.chunks) == 1:
+                self.source.chunks[0].info  # nothing shown from one file: read it (once) to know why
+            broken = [c.info["error"] for c in self.source.chunks if c.probed and c.info.get("error")]
+            if broken and len(broken) == len(self.source.chunks):  # nothing here could be read at all: say why
+                self._set_state(ERROR, message=broken[0])
+            else:
+                self._set_state(ENDED)
 
     def _tick(self):
         """Show what is due. Returns seconds until something may be due."""

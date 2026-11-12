@@ -121,8 +121,13 @@ def plan_clip(source, t_in, t_out, ffprobe=None, keyframe_end=False):
             start = c.start
         if i == i_out and b is not None and not b.ended:
             t = st + b.offset
-            near = packets(ffprobe, c.path, t, KEY_SCAN if keyframe_end else END_SCAN)
+            scan = KEY_SCAN if keyframe_end else END_SCAN
+            near = packets(ffprobe, c.path, t, scan)
             out = snap_end(near, t, keyframe_end)
+            if out is None and near and near[0][0] < t - 1e-6:
+                # ffprobe counts the scan from the keyframe it seeks to, which can be several seconds before t
+                near = packets(ffprobe, c.path, t, t - near[0][0] + scan)
+                out = snap_end(near, t, keyframe_end)
             part.outpoint = out
             end = c.start + (out - st) if out is not None else source.end_of(i)
         elif i == i_out:

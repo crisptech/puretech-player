@@ -79,11 +79,21 @@ def run(cmd, timeout=60):
                           errors="replace", timeout=timeout, creationflags=POPEN_FLAGS)
 
 def reap(proc):
-    """Kill a process and collect it off the calling thread (a kill returns at once, the wait may not)."""
+    """Kill a process and collect it off the calling thread (a kill returns at once, the wait may not), then
+    close the pipes Popen made for it (left open, each is a file Python warns about when it's collected)."""
     if proc is None:
         return
     try:
         proc.kill()
     except OSError:
         pass
-    threading.Thread(target=proc.wait, name="reap", daemon=True).start()
+
+    def collect():
+        proc.wait()
+        for f in (proc.stdin, proc.stdout, proc.stderr):
+            if f is not None:
+                try:
+                    f.close()
+                except OSError:
+                    pass
+    threading.Thread(target=collect, name="reap", daemon=True).start()

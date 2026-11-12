@@ -176,7 +176,6 @@ def test_chunk_without_sound_plays_silence_for_its_length():
     src[1]._info["audio"] = None
     eng, dev = engine()
     eng.play(feed_for(src, [FakeReader(RATE)]), 1000.0, 1.0)
-    total = 0
     for _ in range(50):
         eng.pump()
         dev.play(RATE // 10)

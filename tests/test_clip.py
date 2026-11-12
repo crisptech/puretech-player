@@ -1,6 +1,5 @@
 # Pure Tech Player - (C) 2025 Pure Tech
 # Licensed under the MIT License
-import os
 from puretech_player.clip import ClipPart, ClipPlan, clip_cmd, concat_list, snap_end, snap_start, unused_path
 
 # keyframes every second, frames every 1/30 s
