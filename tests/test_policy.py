@@ -2,7 +2,9 @@
 # Licensed under the MIT License
 import math
 import pytest
-from puretech_player.decode import audio_cmd, concat_script, fit, video_cmd, video_filter
+from types import SimpleNamespace
+from puretech_player import decode
+from puretech_player.decode import LEAN_INPUT, audio_cmd, concat_script, fit, video_cmd, video_filter
 from puretech_player.policy import atempo_chain, clamp, policy, step_speed
 
 @pytest.mark.parametrize("speed", [0.25, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0])
@@ -42,7 +44,8 @@ def test_step_speed_walks_the_list():
     assert step_speed(1.0, 1) == 1.5 and step_speed(1.0, -1) == 0.5
     assert step_speed(16.0, 1) == 16.0 and step_speed(0.25, -1) == 0.25
 
-def test_video_command_per_speed():
+def test_video_command_per_speed(monkeypatch):
+    monkeypatch.setitem(decode._lean, "ffmpeg", LEAN_INPUT)  # an FFmpeg with dav1d
     cmd = video_cmd("ffmpeg", 640, 360, policy(1.0))
     # started idle: the file comes later as an ffconcat script on stdin, at the original timestamps
     assert cmd[cmd.index("-i") + 1] == "-" and cmd[cmd.index("-f") + 1] == "concat" and "-copyts" in cmd
@@ -60,6 +63,34 @@ def test_video_command_per_speed():
     assert "-filter_threads" not in cmd                                # BGRA is scaled here: keep slice threads
     yuv = video_cmd("ffmpeg", 640, 360, policy(1.0), fmt="yuv420p")
     assert yuv[yuv.index("-filter_threads") + 1] == "1" and yuv.index("-filter_threads") > yuv.index("-i")
+
+def _ffmpeg_help(monkeypatch, text):
+    """FFmpeg's answer to -h decoder=libdav1d, and the calls made for it."""
+    calls = []
+    def run(cmd, timeout=60):
+        calls.append(cmd)
+        return SimpleNamespace(stdout=text, stderr="", returncode=0)
+    monkeypatch.setattr(decode.proc, "run", run)
+    monkeypatch.setattr(decode, "_lean", {})
+    return calls
+
+def test_an_ffmpeg_without_dav1d_gets_no_frame_delay_option(monkeypatch):
+    """gyan.dev's essentials build has no dav1d: it refused the whole command over -max_frame_delay ("Unrecognized
+    option") and no video played at all."""
+    calls = _ffmpeg_help(monkeypatch, "Codec 'libdav1d' is not recognized by FFmpeg.\n")
+    cmd = video_cmd("ffmpeg-essentials", 640, 360, policy(1.0))
+    assert "-max_frame_delay" not in cmd
+    video_cmd("ffmpeg-essentials", 640, 360, policy(2.0))
+    assert len(calls) == 1 and calls[0][-2:] == ["-h", "decoder=libdav1d"]  # asked once per FFmpeg
+
+def test_an_ffmpeg_with_dav1d_keeps_one_av1_frame_in_flight(monkeypatch):
+    _ffmpeg_help(monkeypatch, "Decoder libdav1d [dav1d AV1 decoder by VideoLAN]:\n  -max_frame_delay   <int> ...\n")
+    cmd = video_cmd("ffmpeg-full", 640, 360, policy(1.0))
+    assert cmd[cmd.index("-max_frame_delay") + 1] == "1" and cmd.index("-max_frame_delay") < cmd.index("-i")
+
+def test_an_ffmpeg_that_wont_start_gets_no_frame_delay_option(monkeypatch):
+    monkeypatch.setattr(decode, "_lean", {})
+    assert "-max_frame_delay" not in video_cmd(r"C:\nowhere\ffmpeg.exe", 640, 360, policy(1.0))
 
 def test_concat_script_quotes_and_in_point():
     assert concat_script(r"C:\rec\it's.mp4") == "ffconcat version 1.0\nfile 'C:/rec/it'\\''s.mp4'\n"

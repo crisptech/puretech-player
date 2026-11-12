@@ -29,9 +29,11 @@ DECODE_THREADS = 4
 # 453 ms at 1080p30) for 51 -> 75% of a core while playing (ffplay: 107%)
 CODEC_THREADS = {"vvc": 8}
 # AV1 (dav1d) keeps several frames in flight by default; one is enough to keep up and used less than half the
-# memory (1080p30: 112 -> 50 MB, CPU 14.8 -> 12.1%). Other decoders ignore the option (FFmpeg warns, no error).
+# memory (1080p30: 112 -> 50 MB, CPU 14.8 -> 12.1%). Other decoders ignore the option (FFmpeg warns, no error),
+# but an FFmpeg built without dav1d doesn't know it at all and refuses the whole command: see lean_input.
 LEAN_INPUT = ["-max_frame_delay", "1"]
 SCALE_FLAGS = "bilinear"
+_lean = {}  # FFmpeg path -> LEAN_INPUT or [], asked once each
 INPUT = ["-copyts", "-protocol_whitelist", "file,pipe,fd", "-f", "concat", "-safe", "0", "-i", "-"]
 _SHOWINFO = re.compile(rb"\bn:\s*\d+\s+pts:\s*-?\d+\s+pts_time:(\S+).*?\bs:(\d+)x(\d+)")
 
@@ -76,13 +78,24 @@ def video_filter(box_w, box_h, pol, fmt="bgra"):
                      f"scale=w={w}:h={h}:force_original_aspect_ratio=decrease:force_divisible_by=2:"
                      f"reset_sar=1:flags={SCALE_FLAGS}", f"format={fmt}", "showinfo=checksum=0"])
 
+def lean_input(ffmpeg):
+    """LEAN_INPUT when this FFmpeg has dav1d, else nothing. A build without it (gyan.dev's essentials build, many
+    Linux packages) answered the option with "Unrecognized option" and exited, so no video ever played."""
+    if ffmpeg not in _lean:
+        try:
+            out = proc.run([ffmpeg, "-hide_banner", "-h", "decoder=libdav1d"], timeout=15).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        _lean[ffmpeg] = LEAN_INPUT if "max_frame_delay" in out else []
+    return _lean[ffmpeg]
+
 def video_cmd(ffmpeg, box_w, box_h, pol, threads=None, fmt="bgra"):
     cmd = [ffmpeg, "-hide_banner", "-nostats", "-loglevel", "info"]
     if threads:
         cmd += ["-threads", str(threads)]
     if pol.keyframes_only:
         cmd += ["-skip_frame", "nokey"]
-    cmd += LEAN_INPUT
+    cmd += lean_input(ffmpeg)
     cmd += INPUT + ["-map", "0:v:0", "-an", "-sn", "-dn", "-vf", video_filter(box_w, box_h, pol, fmt)]
     if fmt == "yuv420p":
         cmd += ["-filter_threads", "1"]     # nothing to scale (the graphics card does it): no slice threads

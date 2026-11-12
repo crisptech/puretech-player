@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 - 2026-11-12
+
+- Fixed: no video played at all with an FFmpeg built without dav1d, the AV1 decoder (gyan.dev's essentials build, as Chocolatey installs it, and many Linux packages). The player asked every decoder for dav1d's `-max_frame_delay`, which such a build answers with "Unrecognized option" before reading a frame, so playback went straight to `ended`. The option is now given only to an FFmpeg that has dav1d (asked once per FFmpeg). On a GitHub runner with that build: 0 frames shown before, every frame after.
+
 ## 0.1.2 - 2026-11-12
 
 - Fixed: a clip planned from a file whose keyframes are more than a second apart (cameras often use 2 to 4 s) ran to the end of the file instead of stopping at the out point, because ffprobe counts its scan from the keyframe it seeks to. With a keyframe every 3 s, a 4 to 8 s clip of a 12 s file planned to end at 12 s; it now ends at 8 s (tested; red before, green after).
