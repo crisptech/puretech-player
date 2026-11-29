@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """VideoView: a Tk frame a Player draws into. Works inside customtkinter windows too (it is a plain tk.Frame)."""
 

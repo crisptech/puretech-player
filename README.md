@@ -114,7 +114,7 @@ Both players open the same generated files (testsrc2 picture with a time code, s
 ## Install
 
 ```
-pip install git+https://github.com/puretechteam/puretech-player
+pip install git+https://github.com/crisptech/puretech-player
 ```
 
 Or copy the `puretech_player` folder into your project; it has no dependencies.

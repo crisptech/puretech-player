@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Grid: several sources (cameras, screens) on one wall clock, sound from one of them."""
 

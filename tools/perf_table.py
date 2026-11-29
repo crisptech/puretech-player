@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Markdown tables for the README from docs/perf.json (written by tools/measure.py).
 

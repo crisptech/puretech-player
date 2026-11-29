@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Pure Tech Player against ffplay, on the same generated files, measured the same way.
 

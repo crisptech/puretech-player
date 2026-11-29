@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Lossless clips: the packets between an in and an out time copied (-c copy) through FFmpeg's concat demuxer,
 across as many chunks as the clip spans. Nothing is re-encoded, so a clip can only start on a keyframe:

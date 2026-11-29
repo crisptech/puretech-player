@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Direct3D 11 presenter: the decoder sends planar YUV 4:2:0 at (about) the source size and the graphics card does
 the colour conversion and the scaling, as ffplay's SDL renderer does. Against GDI that removes the BGRA conversion

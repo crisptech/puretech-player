@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """The engine against real FFmpeg on generated clips (see conftest: 3 s chunks at 30 fps, keyframe every second,
 chunks at +0, +3, +6 s, a hole from +9 to +19 s, then an HEVC chunk)."""

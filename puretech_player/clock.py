@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Playback clocks, all in wall-clock seconds of the recording. Video follows whichever one the player uses: the
 audio clock (what the sound card has actually played) when there is sound, else a monotonic one."""

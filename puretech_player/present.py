@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Putting frames on screen. The player only talks to the Presenter interface, so a Direct3D 11 presenter can
 replace the GDI one without touching playback."""

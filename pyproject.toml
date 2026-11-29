@@ -8,7 +8,7 @@ version = "0.1.3"
 description = "Plays chunked recordings as one timeline: FFmpeg decoders, WASAPI sound, Direct3D 11 drawing in a Tk frame."
 readme = "README.md"
 license = { text = "MIT" }
-authors = [{ name = "Pure Tech" }]
+authors = [{ name = "Crisp Tech" }]
 requires-python = ">=3.10"
 dependencies = []
 classifiers = [
@@ -23,7 +23,7 @@ test = ["pytest>=7"]
 measure = ["psutil>=5"]
 
 [project.urls]
-Homepage = "https://github.com/puretechteam/puretech-player"
+Homepage = "https://github.com/crisptech/puretech-player"
 
 [tool.setuptools]
 packages = ["puretech_player"]

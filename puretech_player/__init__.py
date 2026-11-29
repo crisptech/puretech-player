@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Pure Tech Player: plays chunked recordings (a folder of HH-MM-SS files per day) as one timeline, with FFmpeg
 decoder processes, WASAPI sound and Direct3D 11 drawing (GDI when that isn't there) into a Tk frame. Pure Python on ctypes; no other packages."""

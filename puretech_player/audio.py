@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Sound: per-chunk audio decoders strung into one stream (AudioFeed), played by a WASAPI shared-mode render client
 through ctypes (WasapiOutput), driven by one thread (AudioEngine) whose played-frame count is the master clock."""

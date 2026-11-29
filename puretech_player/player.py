@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Player: one source on screen. A render thread owns the decoders and presents frames when the clock reaches them;
 the audio engine (when there is sound) is the clock. Every public method only queues a command, so the UI thread

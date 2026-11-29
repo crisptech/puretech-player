@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """What each playback speed does to the decoders. Pure functions, so the rules are tested without FFmpeg."""
 

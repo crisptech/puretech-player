@@ -1,4 +1,4 @@
-# Pure Tech Player - (C) 2025 Pure Tech
+# Pure Tech Player - (C) 2025 Crisp Tech
 # Licensed under the MIT License
 """Decoder processes: FFmpeg turns one chunk into raw BGRA frames (fitted to the view) or 48 kHz float stereo.
 

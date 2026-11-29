@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changed: Pure Tech is now Crisp Tech. The license, author details and about text name Crisp Tech, and links point to github.com/crisptech, where the project now lives (old links still forward).
+
 ## 0.1.3 - 2026-11-12
 
 - Fixed: no video played at all with an FFmpeg built without dav1d, the AV1 decoder (gyan.dev's essentials build, as Chocolatey installs it, and many Linux packages). The player asked every decoder for dav1d's `-max_frame_delay`, which such a build answers with "Unrecognized option" before reading a frame, so playback went straight to `ended`. The option is now given only to an FFmpeg that has dav1d (asked once per FFmpeg). On a GitHub runner with that build: 0 frames shown before, every frame after.
