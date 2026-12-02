@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added: folder scan picks up `.ts`, `.m2ts`, `.avi` and `.flv` recordings (cameras, NVRs and capture tools) alongside `.mp4`, `.mkv`, `.webm` and `.mov`. MPEG-TS timestamps don't start at 0, so probing, seeking and clip export use each file's start_time offset; exporting a `.ts` folder to `.mp4` keeps the AAC audio and plays. Tested with a folder of `.ts` chunks across a chunk boundary, a seek, and a clip export that decodes.
 - Changed: Pure Tech is now Crisp Tech. The license, author details and about text name Crisp Tech, and links point to github.com/crisptech, where the project now lives (old links still forward).
 
 ## 0.1.3 - 2026-11-12

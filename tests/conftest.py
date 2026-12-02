@@ -36,6 +36,19 @@ def stamp(t):
 T0 = time.mktime((2025, 3, 4, 14, 2, 0, 0, 0, -1))
 
 @pytest.fixture(scope="session")
+def ts_camera(tmp_path_factory):
+    """A camera folder of MPEG-TS chunks: two back-to-back 3 s chunks (440/660 Hz).
+    MPEG-TS timestamps don't start at 0 (the muxer starts the PCR around 1.4 s), so this
+    exercises the start_time offset path in probing, seeking and clip export."""
+    root = str(tmp_path_factory.mktemp("ts-camera"))
+    layout = [(0, "h264", 440), (3, "h264", 660)]
+    paths = []
+    for offset, codec, freq in layout:
+        day, clock = stamp(T0 + offset)
+        paths.append(make_clip(os.path.join(root, day, f"{clock}.ts"), 3, codec, freq))
+    return root, paths
+
+@pytest.fixture(scope="session")
 def camera(tmp_path_factory):
     """A camera folder: three back-to-back 3 s chunks (440/660/880 Hz), a 10 s hole, then an HEVC chunk."""
     root = str(tmp_path_factory.mktemp("camera"))

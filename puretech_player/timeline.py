@@ -10,7 +10,7 @@ import bisect, json, os, re, subprocess, threading, time
 from collections import namedtuple
 from . import proc
 
-EXTENSIONS = (".mp4", ".mkv", ".webm", ".mov")
+EXTENSIONS = (".mp4", ".mkv", ".webm", ".mov", ".ts", ".m2ts", ".avi", ".flv")
 GAP_TOLERANCE = 1.5     # seconds: names are whole seconds, so a smaller hole between chunks is rounding, not a gap
 PREFETCH_LEAD = 3.0     # seconds of media before a chunk ends when the next chunk's decoders start
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")

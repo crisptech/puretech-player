@@ -63,6 +63,44 @@ def probe(camera):
     for p in made:
         p.close()
 
+def test_ts_folder_plays_across_boundary_seeks_and_exports(probe, ts_camera, tmp_path):
+    """A folder of .ts chunks plays across the chunk boundary, seeks frame-accurately, and exports a clip
+    that plays (#2). MPEG-TS timestamps don't start at 0 (PCR starts around 1.4 s), so the wall clock has
+    to come from the probe's start_time offset, not the raw packet times."""
+    root, paths = ts_camera
+    src = Source.from_folder(root, FFPROBE)
+    assert [os.path.basename(c.path) for c in src.chunks] == ["14-02-00.ts", "14-02-03.ts"]
+    assert [round(c.start - T0) for c in src.chunks] == [0, 3]
+
+    p = probe(root)
+    p.player.seek(T0 + 2.0)
+    p.shown_after(1)
+    n = p.count()
+    p.player.play()
+    assert wait_for(lambda: (p.last() or 0) >= 4.5, 8)          # across the 3 s boundary, no drop
+    p.player.pause()
+    walls = p.walls[n - 1:]
+    steps = [b - a for a, b in zip(walls, walls[1:])]
+    assert walls[0] == pytest.approx(2.0, abs=DT)
+    assert sum(1 for st in steps if st > DT + 0.002) <= 1 and max(steps) < 2 * DT + 0.002
+    # the second chunk's first frame lands within a frame of the 3 s boundary (its first pts sits 0.021 s
+    # into the file, where an .mp4 chunk's sits at 0, so it is 3.021, not exactly 3.0)
+    assert min(w for w in walls if w >= 3.0) == pytest.approx(3.0, abs=DT)
+    p.player.seek(T0 + 4.4)
+    assert p.shown_after(p.count()) == pytest.approx(4.4, abs=DT + 1e-6)
+
+    plan = plan_clip(src, T0 + 1.5, T0 + 4.5, FFPROBE)
+    assert plan.start == pytest.approx(T0 + 1.5, abs=0.05)       # keyframe before 1.5 s
+    assert plan.end == pytest.approx(T0 + 4.5, abs=0.05)         # frame boundary
+    out = export_clip(plan, str(tmp_path / "clip.mp4"), FFMPEG)
+    assert out == [str(tmp_path / "clip.mp4")]
+    info = _probe_json(out[0], "-show_entries", "format=duration:stream=codec_name,codec_type")
+    assert {s["codec_type"]: s["codec_name"] for s in info["streams"]} == {"video": "h264", "audio": "aac"}
+    assert float(info["format"]["duration"]) == pytest.approx(plan.duration, abs=0.25)
+    decoded = subprocess.run([FFMPEG, "-hide_banner", "-loglevel", "error", "-i", out[0], "-map", "0:v:0",
+                              "-frames:v", "10", "-f", "null", "-"], capture_output=True, text=True)
+    assert decoded.returncode == 0
+
 def test_source_from_camera_folder(camera):
     src = Source.from_folder(camera[0], FFPROBE)
     assert [round(c.start - T0) for c in src.chunks] == [0, 3, 6, 19]
