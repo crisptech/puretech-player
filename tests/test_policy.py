@@ -92,9 +92,14 @@ def test_an_ffmpeg_that_wont_start_gets_no_frame_delay_option(monkeypatch):
     monkeypatch.setattr(decode, "_lean", {})
     assert "-max_frame_delay" not in video_cmd(r"C:\nowhere\ffmpeg.exe", 640, 360, policy(1.0))
 
-def test_concat_script_quotes_and_in_point():
-    assert concat_script(r"C:\rec\it's.mp4") == "ffconcat version 1.0\nfile 'C:/rec/it'\\''s.mp4'\n"
-    assert concat_script(r"C:\a.mkv", 12.5).endswith("inpoint 12.500000\n")
+def test_concat_script_quotes_and_in_point(tmp_path):
+    # The decoder's script is fed to FFmpeg on stdin, which FFmpeg 8+ reads through the fd: protocol, so the
+    # entry must be a file: URL (a plain path resolves to "fd:/path" and the open fails); the quote in the
+    # name is still escaped the same way.
+    path = tmp_path / "it's.mp4"
+    assert concat_script(str(path)) == ("ffconcat version 1.0\nfile 'file://" +
+                                        str(path).replace("'", "'\\''") + "'\n")
+    assert concat_script(str(tmp_path / "a.mkv"), 12.5).endswith("inpoint 12.500000\n")
 
 def test_audio_command():
     cmd = audio_cmd("ffmpeg", policy(0.25))

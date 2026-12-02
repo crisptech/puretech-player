@@ -87,7 +87,8 @@ Both players open the same generated files (testsrc2 picture with a time code, s
 
 - **One timeline from many files.** A source is a list of chunks with wall-clock starts, read from the names
   (`2025-03-04/14-02-08.mp4`, `14-02-08-1.mkv` for a second file in the same second) or given explicitly. The next
-  chunk's decoders start before the current one ends, so crossing files is seamless, sound included.
+  chunk's decoders start before the current one ends, so crossing files is seamless, sound included. A folder scan
+  picks up `.mp4`, `.mkv`, `.webm`, `.mov`, `.ts`, `.m2ts`, `.avi` and `.flv` — whatever FFmpeg can decode.
 - **Any codec FFmpeg decodes**: H.264, H.265, AV1, H.266 (VVC). Each chunk gets its own decoder, so a codec change
   between chunks just works.
 - **Sound leads, picture follows.** The sound card's own position (IAudioClock) is the master clock and video frames

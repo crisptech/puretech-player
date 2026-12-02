@@ -20,6 +20,16 @@ def test_parse_stamp_in_name_and_unparsable():
     assert parse_start(os.path.join("x", "holiday.mp4")) == (None, 0)
     assert parse_start(os.path.join("notaday", "14-02-08.mp4")) == (None, 0)
 
+def test_from_folder_picks_up_ts_m2ts_avi_flv(tmp_path):
+    """Folder scan takes the containers cameras and capture tools record in, not just mp4/mkv/webm/mov (#2)."""
+    day = tmp_path / "2025-03-04"
+    day.mkdir()
+    names = ["14-00-00.ts", "14-01-00.m2ts", "14-02-00.avi", "14-03-00.flv", "14-04-00.mp4"]
+    for n in names:
+        (day / n).write_bytes(b"")
+    s = Source.from_folder(str(tmp_path))
+    assert [os.path.basename(c.path) for c in s.chunks] == names
+
 def test_from_files_sorts_by_wall_clock(tmp_path):
     day = tmp_path / "2025-03-04"
     day.mkdir()

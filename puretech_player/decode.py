@@ -51,9 +51,20 @@ def concat_path(path):
     """A path quoted for an ffconcat script."""
     return "'" + os.path.abspath(path).replace("\\", "/").replace("'", "'\\''") + "'"
 
+def concat_url(path):
+    """file: URL of path, for a concat script fed to FFmpeg on stdin (see concat_script)."""
+    p = os.path.abspath(path).replace("\\", "/").replace("'", "'\\''")
+    if len(p) > 1 and p[1] == ":":      # a Windows drive letter: file:///C:/...
+        p = "/" + p
+    return "file://" + p
+
 def concat_script(path, inpoint=None):
     """inpoint: file time (start_time + offset) to start at, None for the start of the file."""
-    text = f"ffconcat version 1.0\nfile {concat_path(path)}\n"
+    # FFmpeg 8+ reads "-" (stdin) through the fd: protocol and resolves the script's file entries against it,
+    # so a plain path becomes "fd:/path" and the open fails ("Impossible to open ..."). A file: URL survives
+    # that resolving on FFmpeg 8 and is still a plain path to older builds, so playback works on both. (The
+    # clip exporter writes its script to a real file, so concat_list keeps the plain form.)
+    text = f"ffconcat version 1.0\nfile '{concat_url(path)}'\n"
     if inpoint is not None:
         text += f"inpoint {inpoint:.6f}\n"
     return text
