@@ -30,6 +30,18 @@ def test_from_folder_picks_up_ts_m2ts_avi_flv(tmp_path):
     s = Source.from_folder(str(tmp_path))
     assert [os.path.basename(c.path) for c in s.chunks] == names
 
+def test_from_folder_sorts_numbers_as_numbers(tmp_path):
+    for name in ("clip10.mp4", "clip2.mp4", "clip1.mp4"):
+        (tmp_path / name).write_bytes(b"")
+    s = Source.from_folder(str(tmp_path))
+    assert [os.path.basename(c.path) for c in s.chunks] == ["clip1.mp4", "clip2.mp4", "clip10.mp4"]
+
+def test_from_folder_takes_names_with_superscript_digits(tmp_path):
+    names = ["1\u00b22.mp4", "2.mp4"]
+    for name in names:
+        (tmp_path / name).write_bytes(b"")
+    assert [os.path.basename(c.path) for c in Source.from_folder(str(tmp_path)).chunks] == names
+
 def test_from_files_sorts_by_wall_clock(tmp_path):
     day = tmp_path / "2025-03-04"
     day.mkdir()

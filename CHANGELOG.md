@@ -4,6 +4,7 @@
 
 - Added: recordings in `.ts`, `.m2ts`, `.avi` and `.flv` chunks are found in a folder and played, next to `.mp4`, `.mkv`, `.webm` and `.mov`. Contributed by [@zaytrillinaudio](https://github.com/zaytrillinaudio) in [#4](https://github.com/crisptech/puretech-player/pull/4).
 - Added: start times are read from names like `20250304_140208.mp4` and `VID_20250304_140208.mp4`, as phones, dash cams and many recorders write them. Contributed by [@SarahGit345](https://github.com/SarahGit345) in [#8](https://github.com/crisptech/puretech-player/pull/8).
+- Fixed: numbered clips without times in their names play in number order: `clip2.mp4` now comes before `clip10.mp4`. Lists given to `Source.from_files` keep their order. Contributed by [@SarahGit345](https://github.com/SarahGit345) in [#9](https://github.com/crisptech/puretech-player/pull/9).
 - Changed: Pure Tech is now Crisp Tech. The license, author details and about text name Crisp Tech, and links point to github.com/crisptech, where the project now lives (old links still forward).
 
 ## 0.1.3 - 2026-11-12

@@ -58,6 +58,11 @@ def _rate(text):
     except ValueError:
         return 0.0
 
+def _natural(name):
+    """Sort key that compares the numbers in a name as numbers, so clip2 comes before clip10."""
+    parts = re.split(r"(\d+)", name)
+    return [int(p) if p.isdecimal() else p for p in parts], name
+
 def probe(path, ffprobe):
     """What playback needs to know about one file: duration, start_time, video and audio stream facts."""
     try:
@@ -186,7 +191,7 @@ class Spot(namedtuple("Spot", "index offset gap ended", defaults=(None, False)))
 class Source:
     """Chunks of one source, sorted on the wall clock."""
     def __init__(self, chunks, name="", gap_tolerance=GAP_TOLERANCE):
-        self.chunks = sorted(chunks, key=lambda c: (c.start, c.order, c.path))
+        self.chunks = sorted(chunks, key=lambda c: (c.start, c.order))
         if not self.chunks:
             raise ValueError("a source needs at least one media file")
         self.name = name
@@ -243,7 +248,7 @@ class Source:
         paths = []
         for root in [folder] + sorted(os.path.join(folder, d) for d in os.listdir(folder)
                                       if _DAY.match(d) and os.path.isdir(os.path.join(folder, d))):
-            for f in sorted(os.listdir(root)):
+            for f in sorted(os.listdir(root), key=_natural):
                 if f.lower().endswith(EXTENSIONS) and os.path.isfile(os.path.join(root, f)):
                     paths.append(os.path.join(root, f))
         if not paths:

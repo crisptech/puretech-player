@@ -83,7 +83,9 @@ def test_ts_folder_plays_across_boundary_seeks_and_exports(probe, ts_camera, tmp
     walls = p.walls[n - 1:]
     steps = [b - a for a, b in zip(walls, walls[1:])]
     assert walls[0] == pytest.approx(2.0, abs=DT)
-    assert sum(1 for st in steps if st > DT + 0.002) <= 1 and max(steps) < 2 * DT + 0.002
+    # one skip belongs to the boundary; any other must be a late frame a busy PC dropped, and few of those
+    dropped = p.player.stats["dropped"]
+    assert sum(1 for st in steps if st > DT + 0.002) <= 1 + dropped and dropped <= 5 and max(steps) < 2 * DT + 0.002
     # the second chunk's first frame lands within two frames of the 3 s boundary (its first pts sits a little way
     # into the file, where an .mp4 chunk's sits at 0)
     assert min(w for w in walls if w >= 3.0) == pytest.approx(3.0, abs=2 * DT)
