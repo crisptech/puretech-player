@@ -7,6 +7,7 @@ import json, os, subprocess, threading, time
 import pytest
 from conftest import FFMPEG, FFPROBE, T0, make_clip, needs_ffmpeg, stamp
 from puretech_player import Grid, NullPresenter, Player, Source, export_clip, plan_clip
+from puretech_player.clip import packets
 from puretech_player.timeline import Chunk
 from puretech_player.audio import AudioFeed
 from puretech_player.decode import RATE, Spares, VideoDecoder
@@ -64,12 +65,12 @@ def probe(camera):
         p.close()
 
 def test_ts_folder_plays_across_boundary_seeks_and_exports(probe, ts_camera, tmp_path):
-    """A folder of .ts chunks plays across the chunk boundary, seeks frame-accurately, and exports a clip
+    """A folder of .ts, .m2ts, .avi or .flv chunks plays across the chunk boundary, seeks frame-accurately, and exports a clip
     that plays (#2). MPEG-TS timestamps don't start at 0 (PCR starts around 1.4 s), so the wall clock has
     to come from the probe's start_time offset, not the raw packet times."""
     root, paths = ts_camera
     src = Source.from_folder(root, FFPROBE)
-    assert [os.path.basename(c.path) for c in src.chunks] == ["14-02-00.ts", "14-02-03.ts"]
+    assert [os.path.basename(c.path) for c in src.chunks] == [os.path.basename(f) for f in paths]
     assert [round(c.start - T0) for c in src.chunks] == [0, 3]
 
     p = probe(root)
@@ -83,17 +84,19 @@ def test_ts_folder_plays_across_boundary_seeks_and_exports(probe, ts_camera, tmp
     steps = [b - a for a, b in zip(walls, walls[1:])]
     assert walls[0] == pytest.approx(2.0, abs=DT)
     assert sum(1 for st in steps if st > DT + 0.002) <= 1 and max(steps) < 2 * DT + 0.002
-    # the second chunk's first frame lands within a frame of the 3 s boundary (its first pts sits 0.021 s
-    # into the file, where an .mp4 chunk's sits at 0, so it is 3.021, not exactly 3.0)
-    assert min(w for w in walls if w >= 3.0) == pytest.approx(3.0, abs=DT)
+    # the second chunk's first frame lands within two frames of the 3 s boundary (its first pts sits a little way
+    # into the file, where an .mp4 chunk's sits at 0)
+    assert min(w for w in walls if w >= 3.0) == pytest.approx(3.0, abs=2 * DT)
     p.player.seek(T0 + 4.4)
     assert p.shown_after(p.count()) == pytest.approx(4.4, abs=DT + 1e-6)
 
     plan = plan_clip(src, T0 + 1.5, T0 + 4.5, FFPROBE)
-    assert plan.start == pytest.approx(T0 + 1.5, abs=0.05)       # keyframe before 1.5 s
+    assert plan.start == pytest.approx(T0 + 1.0, abs=0.05)       # keyframe before 1.5 s
     assert plan.end == pytest.approx(T0 + 4.5, abs=0.05)         # frame boundary
     out = export_clip(plan, str(tmp_path / "clip.mp4"), FFMPEG)
     assert out == [str(tmp_path / "clip.mp4")]
+    shown = packets(FFPROBE, out[0])                             # the picture starts with the clip, none missing
+    assert shown[0][1] and shown[0][0] < 0.2 and len(shown) == pytest.approx(3.5 * 30, abs=2)
     info = _probe_json(out[0], "-show_entries", "format=duration:stream=codec_name,codec_type")
     assert {s["codec_type"]: s["codec_name"] for s in info["streams"]} == {"video": "h264", "audio": "aac"}
     assert float(info["format"]["duration"]) == pytest.approx(plan.duration, abs=0.25)

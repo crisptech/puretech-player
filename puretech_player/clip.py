@@ -14,8 +14,9 @@ KEY_SCAN = 600.0        # seconds read forward looking for the next keyframe (sc
 
 def packets(ffprobe, path, start=None, length=None):
     """[(pts seconds in file time, keyframe)] of the first video stream, sorted by pts. start/length (file time)
-    limit the read: ffprobe seeks to the keyframe at or before start, so that keyframe is always included."""
-    cmd = [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags",
+    limit the read: ffprobe seeks to the keyframe at or before start, so that keyframe is included, except in files
+    without an index (MPEG-TS), where it can land after it. AVI packets carry no pts: their dts stands in."""
+    cmd = [ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,dts_time,flags",
            "-of", "csv=p=0"]
     if start is not None:
         cmd += ["-read_intervals", f"{max(0.0, start):.6f}%" + (f"+{length:.6f}" if length else "")]
@@ -24,10 +25,10 @@ def packets(ffprobe, path, start=None, length=None):
     out = []
     for line in p.stdout.splitlines():
         parts = line.strip().split(",")
-        if len(parts) < 2:
+        if len(parts) < 3:
             continue
         try:
-            out.append((float(parts[0]), "K" in parts[1]))
+            out.append((float(parts[1] if parts[0] == "N/A" else parts[0]), "K" in parts[2]))
         except ValueError:
             continue
     out.sort()
@@ -112,9 +113,9 @@ def plan_clip(source, t_in, t_out, ffprobe=None, keyframe_end=False):
         part = ClipPart(c.path, signature=_signature(info))
         if i == i_in and a.offset > 0:
             near = packets(ffprobe, c.path, st + a.offset, 0.5)
+            if not any(key and p <= st + a.offset + 1e-6 for p, key in near):
+                near = packets(ffprobe, c.path, None, None)     # the seek missed: read from the top to find it
             k = snap_start(near, st + a.offset)
-            if k > st + a.offset + 1e-6:       # the seek missed: read from the top to find it
-                k = snap_start(packets(ffprobe, c.path, None, None), st + a.offset)
             part.inpoint = k
             start = c.start + (k - st)
         elif i == i_in:

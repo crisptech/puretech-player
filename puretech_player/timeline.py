@@ -86,13 +86,13 @@ def probe(path, ffprobe):
 
 def keyframe_times(path, ffprobe):
     """Sorted keyframe times (file time) of the first video stream, from the packet index (no decoding)."""
-    p = proc.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time,flags",
-                  "-of", "csv=p=0", path], timeout=60)
+    p = proc.run([ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",
+                  "packet=pts_time,dts_time,flags", "-of", "csv=p=0", path], timeout=60)
     keys = []
     for line in (p.stdout or "").splitlines():
-        t, _, flags = line.strip().partition(",")
+        pts, dts, flags = (line.strip().split(",") + ["", ""])[:3]
         if "K" in flags:
-            v = _num(t)
+            v = _num(dts if pts == "N/A" else pts)      # AVI packets carry no pts
             if v is not None:
                 keys.append(v)
     return sorted(keys)
