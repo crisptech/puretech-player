@@ -376,6 +376,22 @@ def _probe_json(path, *entries):
     out = subprocess.run([FFPROBE, "-v", "error", *entries, "-of", "json", path], capture_output=True, text=True)
     return json.loads(out.stdout)
 
+def test_audio_only_clip_stops_at_requested_out_point(tmp_path):
+    day, clock = stamp(T0)
+    folder = tmp_path / day
+    folder.mkdir()
+    subprocess.run([FFMPEG, "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "sine=duration=30",
+                    "-c:a", "aac", str(folder / f"{clock}.mp4")], check=True)
+    src = Source.from_folder(str(tmp_path), FFPROBE)
+    plan = plan_clip(src, T0 + 5, T0 + 10, FFPROBE)
+    assert plan.start - T0 == pytest.approx(5)
+    assert plan.end - T0 == pytest.approx(10)
+    assert plan.duration == pytest.approx(5)
+    out = export_clip(plan, str(tmp_path / "clip.mp4"), FFMPEG)
+    info = _probe_json(out[0], "-show_entries", "format=duration:stream=codec_type,codec_name")
+    assert [(s["codec_type"], s["codec_name"]) for s in info["streams"]] == [("audio", "aac")]
+    assert float(info["format"]["duration"]) == pytest.approx(5, abs=0.1)
+
 def test_clip_plan_snaps_to_keyframe_and_exports_stream_copy(camera, tmp_path):
     src = Source.from_folder(camera[0], FFPROBE)
     plan = plan_clip(src, T0 + 1.5, T0 + 7.5, FFPROBE)
